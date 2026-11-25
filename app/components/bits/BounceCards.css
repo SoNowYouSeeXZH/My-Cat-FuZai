@@ -22,3 +22,37 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* The stack is 500px wide; on phones, clip it to the column and scale it down
+   so it no longer widens the page (which also pushed the fixed navbar off-screen). */
+.bounce-fit {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.bounce-fit > .bounceCardsContainer {
+  flex: none;
+}
+
+@media (max-width: 539px) {
+  .bounce-fit > .bounceCardsContainer {
+    margin-block: -27px;
+    scale: 0.78;
+  }
+}
+
+@media (max-width: 429px) {
+  .bounce-fit > .bounceCardsContainer {
+    margin-block: -42px;
+    scale: 0.66;
+  }
+}
+
+@media (max-width: 359px) {
+  .bounce-fit > .bounceCardsContainer {
+    margin-block: -55px;
+    scale: 0.56;
+  }
+}

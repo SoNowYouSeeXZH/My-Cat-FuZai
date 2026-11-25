@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import BounceCards from "./components/bits/BounceCards";
 import LanyardFixed from "./components/bits/LanyardFixed";
+import { CountUp } from "./components/motion/CountUp";
+import { CartoonFuzai } from "./components/pet/CartoonFuzai";
 import { UploadPetPhotoForm } from "./components/pet/UploadPetPhotoForm";
 import { knowledgeNotes } from "./lib/knowledge-notes";
 import {
@@ -19,6 +21,7 @@ function PhotoTile({ photo, priority }: { photo: PetPhoto; priority?: boolean })
   return (
     <Link
       href={`/photos/${photo.id}`}
+      data-reveal="pop"
       className="xhs-photo-card group relative grid overflow-hidden rounded-lg border bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(232,101,90,0.18)]"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-emerald-50">
@@ -48,31 +51,6 @@ function PhotoTile({ photo, priority }: { photo: PetPhoto; priority?: boolean })
         </time>
       </div>
     </Link>
-  );
-}
-
-function CartoonFuzai() {
-  return (
-    <div className="fuzai-card" aria-label="福仔卡通头像">
-      <span className="xhs-sparkle xhs-sparkle-one" aria-hidden="true" />
-      <span className="xhs-sparkle xhs-sparkle-two" aria-hidden="true" />
-      <div className="fuzai-face" aria-hidden="true">
-        <span className="fuzai-ear fuzai-ear-left" />
-        <span className="fuzai-ear fuzai-ear-right" />
-        <span className="fuzai-eye fuzai-eye-left" />
-        <span className="fuzai-eye fuzai-eye-right" />
-        <span className="fuzai-nose" />
-        <span className="fuzai-mouth" />
-        <span className="fuzai-whisker fuzai-whisker-left-one" />
-        <span className="fuzai-whisker fuzai-whisker-left-two" />
-        <span className="fuzai-whisker fuzai-whisker-right-one" />
-        <span className="fuzai-whisker fuzai-whisker-right-two" />
-      </div>
-      <div>
-        <p className="xhs-pill w-fit bg-[#F8D5C4] text-xs font-black text-rose-700">今日主角</p>
-        <p className="mt-1 text-2xl font-black text-slate-950">福仔</p>
-      </div>
-    </div>
   );
 }
 
@@ -107,22 +85,28 @@ export default async function Home() {
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {diaryTags.map((tag) => (
-                <span key={tag} className="xhs-pill bg-white/85 text-sm font-bold text-slate-700">
+                <span key={tag} className="xhs-pill motion-sticker bg-white/85 text-sm font-bold text-slate-700">
                   {tag}
                 </span>
               ))}
             </div>
             <div className="mt-7 grid max-w-xl grid-cols-3 gap-3">
-              <div className="xhs-stat-card bg-[#A8D8EA]/55">
-                <p className="text-2xl font-black text-slate-950">{photos.length}</p>
+              <div className="xhs-stat-card motion-sticker bg-[#A8D8EA]/55">
+                <p className="text-2xl font-black text-slate-950">
+                  <CountUp value={photos.length} />
+                </p>
                 <p className="mt-1 text-xs font-bold text-slate-500">张照片</p>
               </div>
-              <div className="xhs-stat-card bg-[#D5C6E0]/55">
-                <p className="text-2xl font-black text-slate-950">{totalDays}</p>
+              <div className="xhs-stat-card motion-sticker bg-[#D5C6E0]/55">
+                <p className="text-2xl font-black text-slate-950">
+                  <CountUp value={totalDays} />
+                </p>
                 <p className="mt-1 text-xs font-bold text-slate-500">个日期</p>
               </div>
-              <div className="xhs-stat-card bg-[#B5E5CF]/55">
-                <p className="text-2xl font-black text-slate-950">10MB</p>
+              <div className="xhs-stat-card motion-sticker bg-[#B5E5CF]/55">
+                <p className="text-2xl font-black text-slate-950">
+                  <CountUp value={10} suffix="MB" />
+                </p>
                 <p className="mt-1 text-xs font-bold text-slate-500">单图上限</p>
               </div>
             </div>
@@ -131,8 +115,8 @@ export default async function Home() {
           <div className="grid gap-4">
             <CartoonFuzai />
             {latestPhoto ? (
-              <div className="xhs-feature-card grid overflow-hidden rounded-lg border bg-white md:grid-cols-[0.95fr_1fr]">
-                <div className="xhs-polaroid-frame relative min-h-72 bg-emerald-50">
+              <div className="xhs-feature-card motion-lift grid overflow-hidden rounded-lg border bg-white md:grid-cols-[0.95fr_1fr]">
+                <div className="xhs-polaroid-frame motion-zoom relative min-h-72 overflow-hidden bg-emerald-50">
                   <Image
                     src={latestPhoto.image_url}
                     alt={latestPhoto.title}
@@ -175,7 +159,7 @@ export default async function Home() {
 
       <section id="upload" className="px-5 py-10 md:px-8">
         <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[320px_1fr] lg:items-start">
-          <div>
+          <div data-reveal="up">
             <div className="paw-trail mb-4" aria-hidden="true">
               <span />
               <span />
@@ -196,21 +180,23 @@ export default async function Home() {
           {bounceImages.length > 0 ? (
             <div className="mb-10 flex flex-col items-center gap-3">
               <p className="xhs-section-label">最近的小瞬间</p>
-              <BounceCards
-                images={bounceImages}
-                containerWidth={500}
-                containerHeight={250}
-                animationDelay={0.4}
-                animationStagger={0.08}
-                easeType="elastic.out(1, 0.5)"
-                transformStyles={bounceTransforms}
-                enableHover
-              />
+              <div className="bounce-fit">
+                <BounceCards
+                  images={bounceImages}
+                  containerWidth={500}
+                  containerHeight={250}
+                  animationDelay={0.1}
+                  animationStagger={0.08}
+                  easeType="elastic.out(1, 0.5)"
+                  transformStyles={bounceTransforms}
+                  enableHover
+                />
+              </div>
             </div>
           ) : null}
 
           <section id="notes" className="mb-16 border-y border-[#B7DCEB] py-10">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div data-reveal="up" className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <div>
                 <p className="xhs-section-label">最近学到的</p>
                 <h2 className="mt-3 text-3xl font-black text-slate-950">知识日记</h2>
@@ -224,7 +210,12 @@ export default async function Home() {
             </div>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               {knowledgeNotes.slice(0, 4).map((note) => (
-                <Link key={note.slug} href={`/notes/${note.slug}`} className="note-card group bg-white/65">
+                <Link
+                  key={note.slug}
+                  href={`/notes/${note.slug}`}
+                  data-reveal="pop"
+                  className="note-card group bg-white/65"
+                >
                   <div className="flex items-center justify-between gap-3">
                     <span className="xhs-pill bg-[#A8D8EA]/75 text-xs font-black text-sky-900">
                       {note.category.label}
@@ -240,7 +231,7 @@ export default async function Home() {
             </div>
           </section>
 
-          <div className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+          <div data-reveal="up" className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div>
               <p className="xhs-section-label">时间线</p>
               <h2 className="mt-3 text-3xl font-black text-slate-950">按上传时间整理</h2>
@@ -253,6 +244,7 @@ export default async function Home() {
               <section key={group.date} className="grid gap-4">
                 <div className="flex items-center gap-3">
                   <time
+                    data-reveal="slap"
                     className="xhs-date-label text-sm font-black text-emerald-900"
                     dateTime={group.date}
                   >

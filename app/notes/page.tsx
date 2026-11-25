@@ -23,7 +23,7 @@ export default function NotesPage() {
         <div className="grid gap-14">
           {knowledgeCategories.map((category) => (
             <section key={category.slug} id={category.slug}>
-              <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+              <div data-reveal="up" className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
                 <div>
                   <p className="xhs-section-label">{category.label}</p>
                   <h2 className="mt-3 text-3xl font-black text-slate-950">{category.description}</h2>
@@ -35,7 +35,12 @@ export default function NotesPage() {
 
               <div className="grid gap-6 md:grid-cols-2">
                 {category.notes.map((note) => (
-                  <Link key={note.slug} href={`/notes/${note.slug}`} className="note-card group">
+                  <Link
+                    key={note.slug}
+                    href={`/notes/${note.slug}`}
+                    data-reveal="pop"
+                    className="note-card group"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <span className="xhs-pill bg-[#A8D8EA]/75 text-xs font-black text-sky-900">
                         {note.category.label}

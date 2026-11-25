@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, extend, useFrame } from '@react-three/fiber';
+import { Canvas, extend, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture, Environment, Lightformer } from '@react-three/drei';
 import {
   BallCollider,
@@ -150,9 +150,21 @@ export default function Lanyard({
         camera={{ position: position, fov: fov }}
         dpr={[1, isMobile ? 1.5 : 2]}
         gl={{ alpha: transparent }}
-        onCreated={({ gl }) =>
-          gl.setClearColor(new THREE.Color(0x000000), transparent ? 0 : 1)
-        }
+        // Pointer events are read from the whole page so the canvas itself can stay
+        // click-through; Band only turns it on while the card is under the pointer.
+        eventSource={document.body}
+        onCreated={({ gl, setEvents }) => {
+          gl.setClearColor(new THREE.Color(0x000000), transparent ? 0 : 1);
+          setEvents({
+            compute: (event, state) => {
+              state.pointer.set(
+                ((event.clientX - state.size.left) / state.size.width) * 2 - 1,
+                -((event.clientY - state.size.top) / state.size.height) * 2 + 1
+              );
+              state.raycaster.setFromCamera(state.pointer, state.camera);
+            },
+          });
+        }}
       >
         <ambientLight intensity={Math.PI} />
         <Physics gravity={gravity} timeStep={isMobile ? 1 / 30 : 1 / 60}>
@@ -239,6 +251,7 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
   );
   const [dragged, drag] = useState(false);
   const [hovered, hover] = useState(false);
+  const canvas = useThree((state) => state.gl.domElement);
 
   useRopeJoint(fixed, j1, [[0, 0, 0], [0, 0, 0], 1]);
   useRopeJoint(j1, j2, [[0, 0, 0], [0, 0, 0], 1]);
@@ -254,6 +267,11 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
       return () => void (document.body.style.cursor = 'auto');
     }
   }, [hovered, dragged]);
+
+  // Only the card catches the mouse; elsewhere clicks fall through to the page.
+  useEffect(() => {
+    canvas.style.pointerEvents = hovered || dragged ? 'auto' : 'none';
+  }, [canvas, hovered, dragged]);
 
   useFrame((state, delta) => {
     if (dragged) {

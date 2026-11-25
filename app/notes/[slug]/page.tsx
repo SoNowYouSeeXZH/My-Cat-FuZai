@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ReadingProgress } from "../../components/motion/ReadingProgress";
 import { NoteMarkdown } from "../../components/notes/NoteMarkdown";
 import { getKnowledgeNote, knowledgeNotes } from "../../lib/knowledge-notes";
 
@@ -35,9 +36,13 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
 
   return (
     <main className="xhs-shell min-h-screen px-5 pb-20 pt-28 md:px-8">
+      <ReadingProgress />
       <article className="mx-auto max-w-5xl">
         <Link href="/notes" className="note-back-link">
-          ← 返回知识日记
+          <span className="motion-back-arrow" aria-hidden="true">
+            ←
+          </span>
+          返回知识日记
         </Link>
 
         <header className="note-article-header mt-6">

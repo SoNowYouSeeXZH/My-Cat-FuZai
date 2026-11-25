@@ -17,7 +17,8 @@
   width: min(380px, 42vw);
   height: 100vh;
   z-index: 30;
-  pointer-events: auto;
+  /* The canvas enables pointer events itself only while the card is hovered. */
+  pointer-events: none;
 }
 
 @media (max-width: 767px),

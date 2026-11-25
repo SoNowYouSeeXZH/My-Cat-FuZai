@@ -156,3 +156,12 @@ Notes:
 - Added editing for uploaded photo `title` and `note` on `/photos/[id]`.
 - Added `EditPetPhotoForm` and `editPetPhoto` Server Action.
 - Added Supabase REST `PATCH` helper `updatePetPhoto` in `app/lib/pet-photos.ts`.
+
+2026-11-24 motion update:
+
+- Added cute, springy motion across the site with CSS and the existing `gsap`; no new animation dependency.
+- Shared motion code lives in `app/components/motion/`: `MotionLayer` (scroll reveal for `[data-reveal]` elements, desktop paw-print cursor trail), `CountUp`, `ReadingProgress`, and one-shot effects in `effects.ts` (confetti, shake, stamp, fly-away).
+- `app/template.tsx` replays a page-enter animation on navigation; `<html data-scroll-behavior="smooth">` stops route changes from smooth-scrolling.
+- `CartoonFuzai` is a client component (blink, ear twitch, eyes follow the mouse, tap for hearts).
+- Hover-only effects sit behind `@media (hover: hover)`; touch devices get press feedback instead. All motion respects `prefers-reduced-motion`.
+- The lanyard canvas is click-through except over the card (R3F `eventSource` is `document.body`). `BounceCards` is wrapped in `.bounce-fit` and scaled down below 540px so it no longer widens the mobile page.

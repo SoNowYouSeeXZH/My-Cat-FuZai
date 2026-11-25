@@ -11,6 +11,14 @@
   --macaron-mint: #b5e5cf;
   --macaron-peach: #f8d5c4;
   --paper: #fffaf0;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  }
 }
 
 @theme inline {
@@ -125,6 +133,8 @@ textarea {
   border-radius: 6px;
   background: rgba(248, 213, 196, 0.95);
   content: "";
+  transform-origin: left center;
+  animation: marker-sweep 760ms var(--ease-out-soft) 380ms backwards;
 }
 
 .xhs-pill {
@@ -146,12 +156,44 @@ textarea {
 }
 
 .xhs-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: linear-gradient(135deg, #e8655a, #fb7185);
   box-shadow: 4px 4px 0 rgba(44, 62, 80, 0.16);
+  transition:
+    translate 460ms var(--ease-spring),
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.xhs-button:hover {
-  background: linear-gradient(135deg, #2c3e50, #e8655a);
+.xhs-button::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 48%, transparent 66%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-115%);
+}
+
+@media (hover: hover) {
+  .xhs-button:hover {
+    background: linear-gradient(135deg, #2c3e50, #e8655a);
+  }
+
+  .xhs-button:hover::after {
+    transform: translateX(115%);
+    transition: transform 720ms var(--ease-out-soft);
+  }
+}
+
+.xhs-button:active:not(:disabled),
+.xhs-upload-drop:active .xhs-button {
+  transform: translate(3px, 3px) scale(0.97);
+  box-shadow: 1px 1px 0 rgba(44, 62, 80, 0.16);
 }
 
 .xhs-feature-card,
@@ -199,6 +241,30 @@ textarea {
 
 .xhs-photo-card {
   box-shadow: 6px 6px 0 rgba(181, 229, 207, 0.45), 0 14px 36px rgba(44, 62, 80, 0.08);
+  transition:
+    translate 560ms var(--ease-spring),
+    scale 180ms ease,
+    box-shadow 260ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.xhs-photo-card::before,
+.xhs-photo-card::after {
+  transition: transform 460ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .xhs-photo-card:hover::before {
+    transform: translateY(-3px) rotate(-15deg);
+  }
+
+  .xhs-photo-card:hover::after {
+    transform: translateY(-3px) rotate(15deg);
+  }
+}
+
+.xhs-photo-card:active {
+  scale: 0.98;
 }
 
 .xhs-polaroid-frame {
@@ -207,11 +273,70 @@ textarea {
   box-shadow: inset 0 0 0 1px rgba(248, 213, 196, 0.72);
 }
 
+.motion-zoom img {
+  transition: scale 900ms var(--ease-out-soft);
+}
+
+@media (hover: hover) {
+  .motion-zoom:hover img {
+    scale: 1.05;
+  }
+}
+
 .xhs-upload-drop {
   border-color: rgba(232, 101, 90, 0.34);
   background:
     linear-gradient(90deg, rgba(248, 213, 196, 0.42), rgba(181, 229, 207, 0.34)),
     repeating-linear-gradient(-45deg, transparent 0 10px, rgba(255, 255, 255, 0.44) 10px 18px);
+  transition:
+    transform 460ms var(--ease-spring),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+/* Marching-ants border shown while hovering or dragging a file over the drop zone. */
+.xhs-upload-drop::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(90deg, #e8655a 50%, transparent 50%),
+    linear-gradient(90deg, #e8655a 50%, transparent 50%),
+    linear-gradient(0deg, #e8655a 50%, transparent 50%),
+    linear-gradient(0deg, #e8655a 50%, transparent 50%);
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 14px 2px, 14px 2px, 2px 14px, 2px 14px;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+@media (hover: hover) {
+  .xhs-upload-drop:hover {
+    border-color: transparent;
+  }
+
+  .xhs-upload-drop:hover::after {
+    opacity: 1;
+    animation: marching-ants 900ms linear infinite;
+  }
+}
+
+.xhs-upload-drop.is-dragging {
+  border-color: transparent;
+  transform: scale(1.015);
+}
+
+.xhs-upload-drop.is-dragging::after {
+  opacity: 1;
+  animation: marching-ants 500ms linear infinite;
+}
+
+.photo-develop {
+  animation: photo-develop 900ms var(--ease-out-soft) both;
 }
 
 .xhs-date-label {
@@ -231,6 +356,7 @@ textarea {
   width: 18px;
   height: 18px;
   pointer-events: none;
+  animation: sparkle-twinkle 2.8s ease-in-out infinite;
 }
 
 .xhs-sparkle::before,
@@ -263,6 +389,7 @@ textarea {
   right: 28px;
   top: 58px;
   transform: rotate(34deg) scale(0.72);
+  animation-delay: 1.1s;
 }
 
 .fuzai-card {
@@ -302,6 +429,25 @@ textarea {
   border-radius: 48% 48% 44% 44%;
   background: #fffaf0;
   box-shadow: inset -10px -8px 0 rgba(248, 213, 196, 0.5);
+  padding: 0;
+  cursor: pointer;
+  transition: rotate 460ms var(--ease-spring), scale 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fuzai-face:focus-visible {
+  outline: 3px solid rgba(232, 101, 90, 0.5);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .fuzai-face:hover {
+    rotate: -6deg;
+  }
+}
+
+.fuzai-face:active {
+  scale: 0.92;
 }
 
 .fuzai-ear,
@@ -334,20 +480,34 @@ textarea {
   left: 9px;
   transform: rotate(-18deg);
   border-radius: 20px 5px 0 0;
+  animation: fuzai-ear-left 5.6s ease-in-out infinite;
 }
 
 .fuzai-ear-right {
   right: 9px;
   transform: rotate(18deg);
   border-radius: 5px 20px 0 0;
+  animation: fuzai-ear-right 6.8s ease-in-out 1.2s infinite;
 }
 
+/* --look-x / --look-y are set on .fuzai-face by CartoonFuzai when a mouse is available. */
 .fuzai-eye {
   top: 25px;
   width: 8px;
   height: 12px;
   border-radius: 999px;
   background: #2c3e50;
+  translate: var(--look-x, 0px) var(--look-y, 0px);
+  transition: translate 160ms ease-out;
+  animation: fuzai-blink 4.8s ease-in-out infinite;
+}
+
+@media (hover: none) {
+  .fuzai-eye {
+    animation:
+      fuzai-blink 4.8s ease-in-out infinite,
+      fuzai-look 7s ease-in-out infinite;
+  }
 }
 
 .fuzai-eye-left {
@@ -420,6 +580,7 @@ textarea {
   border-radius: 50% 50% 45% 45%;
   background: rgba(232, 101, 90, 0.18);
   transform: rotate(-10deg);
+  animation: paw-walk 2.4s ease-in-out infinite;
 }
 
 .paw-trail span::before,
@@ -443,10 +604,12 @@ textarea {
 
 .paw-trail span:nth-child(2) {
   transform: translateY(8px) rotate(8deg);
+  animation-delay: 0.3s;
 }
 
 .paw-trail span:nth-child(3) {
   transform: translateY(1px) rotate(-6deg);
+  animation-delay: 0.6s;
 }
 
 * {
@@ -458,18 +621,59 @@ textarea {
 }
 
 .note-card {
+  position: relative;
   display: block;
   border: 1px solid rgba(44, 62, 80, 0.1);
   border-radius: 8px;
   background: rgba(255, 250, 240, 0.9);
   padding: 1.25rem;
   box-shadow: 0 12px 32px rgba(44, 62, 80, 0.07);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 560ms var(--ease-spring), box-shadow 220ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.note-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 18px 40px rgba(44, 62, 80, 0.12);
+/* Folded paper corner that peels in on hover. */
+.note-card::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px 0 8px 0;
+  background: linear-gradient(to top left, #fffaf0 50%, rgba(248, 213, 196, 0.95) 50%);
+  box-shadow: -2px -2px 6px rgba(44, 62, 80, 0.08);
+  content: "";
+  pointer-events: none;
+  transform: scale(0);
+  transform-origin: bottom right;
+  transition: transform 460ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .note-card:hover {
+    transform: translateY(-4px) rotate(-0.4deg);
+    box-shadow: 0 18px 40px rgba(44, 62, 80, 0.12);
+  }
+
+  .note-card:hover::after {
+    transform: scale(1);
+  }
+
+  .note-card:hover .note-tag {
+    animation: tag-hop 460ms ease both;
+  }
+
+  .note-card:hover .note-tag:nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .note-card:hover .note-tag:nth-child(3) {
+    animation-delay: 140ms;
+  }
+}
+
+.note-card:active {
+  transform: scale(0.98);
 }
 
 .note-tag {
@@ -483,14 +687,30 @@ textarea {
 
 .note-back-link {
   display: inline-flex;
+  gap: 0.3rem;
   color: #c84f51;
   font-size: 0.9rem;
   font-weight: 800;
   transition: transform 180ms ease;
 }
 
-.note-back-link:hover {
-  transform: translateX(-3px);
+.motion-back-arrow {
+  display: inline-block;
+}
+
+@media (hover: hover) {
+  .note-back-link:hover {
+    transform: translateX(-3px);
+  }
+
+  .note-back-link:hover .motion-back-arrow,
+  .motion-back:hover .motion-back-arrow {
+    animation: arrow-nudge 700ms ease-in-out infinite;
+  }
+}
+
+.note-back-link:active {
+  transform: scale(0.95);
 }
 
 .note-article-header {
@@ -561,15 +781,40 @@ textarea {
 }
 
 .note-outline a {
+  position: relative;
   color: #64748b;
   font-size: 0.82rem;
   font-weight: 700;
   line-height: 1.4;
-  transition: color 180ms ease;
+  transition: color 180ms ease, translate 420ms var(--ease-spring);
+}
+
+/* Coral indicator that slides over the outline's left border. */
+.note-outline a::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1rem - 2px);
+  width: 2px;
+  border-radius: 999px;
+  background: #e8655a;
+  content: "";
+  transform: scaleY(0);
+  transition: transform 360ms var(--ease-spring);
 }
 
 .note-outline a:hover {
   color: #c84f51;
+}
+
+@media (hover: hover) {
+  .note-outline a:hover {
+    translate: 4px 0;
+  }
+
+  .note-outline a:hover::before {
+    transform: scaleY(1);
+  }
 }
 
 @media (max-width: 1023px) {
@@ -582,6 +827,10 @@ textarea {
 
   .note-outline nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .note-outline a::before {
+    display: none;
   }
 }
 
@@ -657,7 +906,16 @@ textarea {
   color: #c84f51;
   font-weight: 700;
   text-decoration: underline;
+  text-decoration-color: rgba(232, 101, 90, 0.45);
   text-underline-offset: 3px;
+  transition: text-underline-offset 220ms var(--ease-spring), text-decoration-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .note-markdown a:hover {
+    text-decoration-color: #e8655a;
+    text-underline-offset: 6px;
+  }
 }
 
 .note-markdown code {
@@ -713,6 +971,454 @@ textarea {
   color: #0f172a;
   font-weight: 800;
   white-space: nowrap;
+}
+
+/* ---------- Motion ---------- */
+
+/* Page enter. `backwards` drops the transform after the animation so fixed children stay fixed. */
+.page-enter {
+  animation: page-enter 520ms var(--ease-out-soft) backwards;
+}
+
+/* Scroll reveal: MotionLayer sets data-motion on <html> and data-reveal-state on each element. */
+[data-motion="ready"] [data-reveal]:not([data-reveal-state]) {
+  opacity: 0;
+}
+
+[data-motion="ready"] [data-reveal][data-reveal-state="in"] {
+  animation: reveal-up 720ms var(--ease-spring) var(--reveal-delay, 0ms) backwards;
+}
+
+[data-motion="ready"] [data-reveal="pop"][data-reveal-state="in"] {
+  animation-name: reveal-pop;
+}
+
+[data-motion="ready"] [data-reveal="slap"][data-reveal-state="in"] {
+  animation-name: reveal-slap;
+  animation-duration: 560ms;
+}
+
+.nav-link {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-link::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--nav-link-bg, rgba(181, 229, 207, 0.45));
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 420ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .nav-link:hover::before {
+    transform: scaleX(1);
+  }
+
+  .nav-brand:hover .nav-logo {
+    animation: logo-swat 640ms ease both;
+  }
+}
+
+.nav-link:active,
+.motion-press:active:not(:disabled) {
+  scale: 0.95;
+}
+
+.nav-logo {
+  transition: scale 160ms ease;
+}
+
+.nav-brand {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-brand:active .nav-logo {
+  scale: 0.88;
+}
+
+.footer-link {
+  padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 2px no-repeat;
+  transition: background-size 360ms var(--ease-out-soft), color 160ms ease;
+}
+
+@media (hover: hover) {
+  .footer-link:hover {
+    background-size: 100% 2px;
+  }
+}
+
+.motion-press {
+  transition:
+    scale 160ms ease,
+    translate 460ms var(--ease-spring),
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .motion-wobble:hover:not(:disabled) {
+    animation: wobble 520ms ease both;
+  }
+}
+
+/* Pills and stat cards that lift like a sticker peeled off the page. */
+.motion-sticker {
+  transition: transform 480ms var(--ease-spring), box-shadow 220ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .motion-sticker:hover {
+    transform: translateY(-3px) rotate(-2.5deg) scale(1.04);
+  }
+
+  .motion-sticker:nth-child(even):hover {
+    transform: translateY(-3px) rotate(2.5deg) scale(1.04);
+  }
+
+  .xhs-stat-card.motion-sticker:hover {
+    box-shadow: 9px 9px 0 rgba(44, 62, 80, 0.1);
+  }
+}
+
+.motion-sticker:active {
+  transform: scale(0.94) rotate(-1deg);
+}
+
+.motion-input {
+  caret-color: #e8655a;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    translate 440ms var(--ease-spring);
+}
+
+.motion-input:focus {
+  translate: 0 -2px;
+  background-color: #fff;
+}
+
+.motion-input::placeholder {
+  transition: opacity 200ms ease;
+}
+
+.motion-input:focus::placeholder {
+  opacity: 0.45;
+}
+
+.motion-lift {
+  transition: translate 560ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .motion-lift:hover {
+    translate: 0 -4px;
+  }
+}
+
+/* Paw print drawn with gradients; color comes from --paw-color. */
+.paw-shape {
+  background:
+    radial-gradient(ellipse 26% 22% at 50% 68%, var(--paw-color, #e8655a) 96%, transparent 100%),
+    radial-gradient(ellipse 11% 12% at 18% 40%, var(--paw-color, #e8655a) 96%, transparent 100%),
+    radial-gradient(ellipse 11% 12% at 38% 18%, var(--paw-color, #e8655a) 96%, transparent 100%),
+    radial-gradient(ellipse 11% 12% at 62% 18%, var(--paw-color, #e8655a) 96%, transparent 100%),
+    radial-gradient(ellipse 11% 12% at 82% 40%, var(--paw-color, #e8655a) 96%, transparent 100%);
+}
+
+.paw-print-layer,
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paw-print-layer {
+  z-index: 45;
+}
+
+.confetti-layer {
+  z-index: 70;
+}
+
+.cursor-paw {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  --paw-color: rgba(232, 101, 90, 0.42);
+  animation: paw-fade 1100ms ease-out forwards;
+}
+
+.confetti-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+}
+
+.confetti-piece.is-dot {
+  border-radius: 999px;
+  background: var(--piece-color);
+}
+
+.confetti-piece.is-strip {
+  width: 6px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--piece-color);
+}
+
+.confetti-piece.is-paw {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  --paw-color: var(--piece-color);
+}
+
+.paw-loader {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.paw-loader i {
+  width: 9px;
+  height: 9px;
+  --paw-color: #fff;
+  opacity: 0.35;
+  animation: paw-step 900ms ease-in-out infinite;
+}
+
+.paw-loader i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.paw-loader i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.fuzai-heart {
+  position: absolute;
+  z-index: 2;
+  left: var(--heart-x, 50%);
+  top: 14px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  color: #e8655a;
+  pointer-events: none;
+  animation: fuzai-heart-float 1000ms var(--ease-out-soft) forwards;
+}
+
+.fuzai-heart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fuzai-meow {
+  position: absolute;
+  z-index: 3;
+  left: 88px;
+  top: 8px;
+  border: 2px solid #2c3e50;
+  border-radius: 999px 999px 999px 4px;
+  background: #fff;
+  padding: 1px 9px;
+  color: #2c3e50;
+  font-size: 0.75rem;
+  font-weight: 900;
+  pointer-events: none;
+  transform-origin: left bottom;
+  animation: meow-pop 1200ms var(--ease-out-soft) forwards;
+}
+
+.reading-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+
+.reading-progress-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #a8d8ea, #d5c6e0 45%, #e8655a);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+}
+
+.reading-progress-paw-track {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--progress, 0) * (100% - 14px)));
+}
+
+.reading-progress-paw {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  rotate: 90deg;
+  --paw-color: #e8655a;
+}
+
+.reading-progress[data-walking] .reading-progress-paw {
+  animation: paw-bob 260ms ease-in-out infinite alternate;
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(28px); }
+}
+
+@keyframes reveal-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.86) rotate(-2deg); }
+}
+
+@keyframes reveal-slap {
+  from { opacity: 0; transform: scale(1.35) rotate(-8deg); }
+}
+
+@keyframes marker-sweep {
+  from { transform: scaleX(0); }
+}
+
+@keyframes marching-ants {
+  to { background-position: 14px 0, -14px 100%, 0 -14px, 100% 14px; }
+}
+
+@keyframes photo-develop {
+  from {
+    filter: blur(10px) saturate(0.2) brightness(1.35);
+    transform: scale(1.18) rotate(-4deg);
+  }
+}
+
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 1; scale: 1; }
+  50% { opacity: 0.35; scale: 0.6; }
+}
+
+@keyframes paw-walk {
+  0%, 60%, 100% { opacity: 1; scale: 1; }
+  20% { opacity: 0.35; scale: 0.82; }
+}
+
+@keyframes tag-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px) rotate(-3deg); }
+}
+
+@keyframes arrow-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-4px); }
+}
+
+@keyframes logo-swat {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-16deg) scale(1.12); }
+  50% { transform: rotate(10deg) scale(0.96); }
+  75% { transform: rotate(-4deg) scale(1.03); }
+}
+
+@keyframes wobble {
+  0%, 100% { rotate: 0deg; }
+  20% { rotate: -4deg; }
+  40% { rotate: 3deg; }
+  60% { rotate: -2deg; }
+  80% { rotate: 1deg; }
+}
+
+@keyframes fuzai-blink {
+  0%, 90%, 96%, 100% { scale: 1 1; }
+  93% { scale: 1 0.12; }
+}
+
+@keyframes fuzai-look {
+  0%, 18%, 70%, 100% { translate: 0 0; }
+  24%, 40% { translate: -2.5px 0.5px; }
+  48%, 64% { translate: 2.5px -0.5px; }
+}
+
+@keyframes fuzai-ear-left {
+  0%, 84%, 100% { transform: rotate(-18deg); }
+  87% { transform: rotate(-30deg); }
+  90% { transform: rotate(-14deg); }
+  93% { transform: rotate(-22deg); }
+}
+
+@keyframes fuzai-ear-right {
+  0%, 84%, 100% { transform: rotate(18deg); }
+  87% { transform: rotate(30deg); }
+  90% { transform: rotate(14deg); }
+  93% { transform: rotate(22deg); }
+}
+
+@keyframes fuzai-heart-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 12px) scale(0.3) rotate(var(--heart-rotate, 0deg));
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(var(--heart-drift, 0px) * 0.3), -4px) scale(1.15) rotate(var(--heart-rotate, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--heart-drift, 0px), -34px) scale(0.85) rotate(var(--heart-rotate, 0deg));
+  }
+}
+
+@keyframes meow-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(-12deg); }
+  18% { opacity: 1; transform: scale(1.1) rotate(4deg); }
+  30% { transform: scale(1) rotate(0deg); }
+  80% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes paw-fade {
+  0% { opacity: 0; scale: 0.4; }
+  15% { opacity: 1; scale: 1.1; }
+  30% { scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+
+@keyframes paw-step {
+  0%, 100% { opacity: 0.35; transform: translateY(0) scale(0.8); }
+  40% { opacity: 1; transform: translateY(-4px) scale(1); }
+}
+
+@keyframes paw-bob {
+  from { translate: 0 0; }
+  to { translate: 0 -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

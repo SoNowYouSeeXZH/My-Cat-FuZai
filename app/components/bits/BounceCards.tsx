@@ -36,8 +36,12 @@ export default function BounceCards({
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let tween: gsap.core.Tween | undefined;
     const ctx = gsap.context(() => {
-      gsap.fromTo(
+      tween = gsap.fromTo(
         '.card',
         { scale: 0 },
         {
@@ -45,10 +49,27 @@ export default function BounceCards({
           stagger: animationStagger,
           ease: easeType,
           delay: animationDelay,
+          paused: true,
         }
       );
     }, containerRef);
-    return () => ctx.revert();
+
+    // Play the entrance when the stack scrolls into view instead of on mount.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          tween?.play();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+      ctx.revert();
+    };
   }, [animationStagger, easeType, animationDelay]);
 
   const getNoRotationTransform = (transformStr: string) => {
