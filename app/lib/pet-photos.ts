@@ -102,8 +102,11 @@ export async function getPetPhotos(): Promise<PetPhoto[]> {
 }
 
 export async function getPetPhoto(id: string): Promise<PetPhoto | null> {
-  if (!isSupabaseConfigured) {
-    return samplePhotos.find((photo) => photo.id === id) ?? null;
+  // getPetPhotos falls back to the sample photos when Supabase is missing or
+  // unreachable, so their detail pages have to resolve without Supabase too.
+  const samplePhoto = samplePhotos.find((photo) => photo.id === id);
+  if (samplePhoto || !isSupabaseConfigured) {
+    return samplePhoto ?? null;
   }
 
   try {
