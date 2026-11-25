@@ -4,3 +4,8 @@ publish = ".next"
 
 [build.environment]
 NODE_VERSION = "20"
+
+# Git-triggered builds on Netlify did not load the Next.js runtime on their own and
+# published raw .next files (every route 404). Declaring it makes every build use it.
+[[plugins]]
+package = "@netlify/plugin-nextjs"
