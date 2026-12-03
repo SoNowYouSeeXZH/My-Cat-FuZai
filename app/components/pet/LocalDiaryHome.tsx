@@ -156,7 +156,8 @@ export function LocalDiaryHome({ notes, promotion }: { notes: ReactNode; promoti
               </div>
             ) : <DiaryCover />}
 
-            <CartoonFuzai photoCount={photos.length} dayCount={totalDays} />
+            {/* photos 已按记录时间倒序排列，主角和上方「最新记录」使用同一条记录的猫名 */}
+            <CartoonFuzai petName={latestPhoto?.pet_name} photoCount={photos.length} dayCount={totalDays} />
 
             <div className="rounded-lg border border-[#B5E5CF]/70 bg-white/60 px-4 py-3 text-xs leading-6 text-slate-600">
               <p>照片只保存在当前浏览器，不会上传。换设备、换网址或清理数据前，<a href="#backup" className="font-bold text-emerald-800 underline underline-offset-4">记得备份日记</a>。</p>

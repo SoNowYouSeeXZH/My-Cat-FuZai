@@ -14,6 +14,8 @@ const HEART_PATH =
   "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
 
 type CartoonFuzaiProps = {
+  /** 今日主角使用最新照片记录中的猫名；空相册才使用默认名称 */
+  petName?: string;
   /** 首页已经记录的照片数，用来做「今日主角」卡片上的小统计 */
   photoCount?: number;
   /** 记录过的天数 */
@@ -22,7 +24,7 @@ type CartoonFuzaiProps = {
 
 // Round-faced blue cat. Blinks and twitches its ears on its own, follows a mouse with
 // its eyes, and sends up hearts when tapped.
-export function CartoonFuzai({ photoCount = 0, dayCount = 0 }: CartoonFuzaiProps = {}) {
+export function CartoonFuzai({ petName = "猫咪", photoCount = 0, dayCount = 0 }: CartoonFuzaiProps = {}) {
   const faceRef = useRef<HTMLButtonElement>(null);
   const nextHeartId = useRef(0);
   const [hearts, setHearts] = useState<Heart[]>([]);
@@ -158,7 +160,7 @@ export function CartoonFuzai({ photoCount = 0, dayCount = 0 }: CartoonFuzaiProps
           <p className="xhs-pill w-fit bg-[#F8D5C4] text-xs font-black text-rose-700">今日主角</p>
           <span className="text-[11px] font-black tracking-wider text-emerald-800/55">No.001</span>
         </div>
-        <p className="mt-1.5 text-2xl font-black text-slate-950">猫咪</p>
+        <p className="mt-1.5 break-words text-2xl font-black text-slate-950">{petName}</p>
         <p className="mt-1 text-xs font-semibold text-slate-500">首席治愈官 · 今天也想被好好记录</p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="xhs-pill bg-white/85 text-[11px] font-bold text-slate-600">照片 {photoCount} 张</span>
