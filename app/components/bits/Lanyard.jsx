@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/immutability */
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, extend, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture, Environment, Lightformer } from '@react-three/drei';
 import {
@@ -14,6 +14,13 @@ import {
 } from '@react-three/rapier';
 import { MeshLineGeometry, MeshLineMaterial } from 'meshline';
 import * as THREE from 'three';
+import {
+  areBodiesSleeping,
+  BAND_SETTLE_DISTANCE,
+  getBandLerpAlpha,
+  getMotionDelta,
+  updateBandGeometry,
+} from './lanyard-motion.mjs';
 import './Lanyard.css';
 
 extend({ MeshLineGeometry, MeshLineMaterial });
@@ -22,12 +29,33 @@ const CARD_GLB = '/card.glb';
 const LANYARD_PNG = '/lanyard.png';
 
 const CN_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+const CARD_TEXTURE_WIDTH = 512;
+const CARD_TEXTURE_HEIGHT = 720;
+const CARD_TEXTURE_SCALE = 2;
 
-function makeFrontTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 720;
-  const ctx = c.getContext('2d');
+function makeCardCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_TEXTURE_WIDTH * CARD_TEXTURE_SCALE;
+  canvas.height = CARD_TEXTURE_HEIGHT * CARD_TEXTURE_SCALE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Unable to create the badge texture canvas');
+
+  // Rasterize text at 2× without changing any of the original layout coordinates.
+  ctx.scale(CARD_TEXTURE_SCALE, CARD_TEXTURE_SCALE);
+  return { canvas, ctx };
+}
+
+function makeCardTexture(canvas, anisotropy) {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = anisotropy;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
+function makeFrontTexture(anisotropy) {
+  const { canvas, ctx } = makeCardCanvas();
 
   ctx.fillStyle = '#fff8e7';
   ctx.fillRect(0, 0, 512, 720);
@@ -77,17 +105,11 @@ function makeFrontTexture() {
   ctx.font = `bold 24px ${CN_FONT}`;
   ctx.fillText('🐾 福仔官方认证 🐾', 256, 660);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return makeCardTexture(canvas, anisotropy);
 }
 
-function makeBackTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 720;
-  const ctx = c.getContext('2d');
+function makeBackTexture(anisotropy) {
+  const { canvas, ctx } = makeCardCanvas();
 
   const grad = ctx.createLinearGradient(0, 0, 0, 720);
   grad.addColorStop(0, '#1f2937');
@@ -122,10 +144,7 @@ function makeBackTexture() {
   ctx.fillText('工　　龄：730 天', 256, 592);
   ctx.fillText('岗　　位：首席搞笑官', 256, 634);
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  return makeCardTexture(canvas, anisotropy);
 }
 
 export default function Lanyard({
@@ -137,19 +156,28 @@ export default function Lanyard({
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const [idle, setIdle] = useState(false);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleVisibility = () => setVisible(!document.hidden);
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   return (
     <div className="lanyard-wrapper">
       <Canvas
+        frameloop={visible ? 'demand' : 'never'}
         camera={{ position: position, fov: fov }}
-        dpr={[1, isMobile ? 1.5 : 2]}
-        gl={{ alpha: transparent }}
+        // Supersample non-Retina screens, with a 2× ceiling for GPU fill cost.
+        dpr={[1.5, isMobile ? 1.5 : 2]}
+        gl={{ alpha: transparent, antialias: true }}
         // Pointer events are read from the whole page so the canvas itself can stay
         // click-through; Band only turns it on while the card is under the pointer.
         eventSource={document.body}
@@ -167,55 +195,80 @@ export default function Lanyard({
         }}
       >
         <ambientLight intensity={Math.PI} />
-        <Physics gravity={gravity} timeStep={isMobile ? 1 / 30 : 1 / 60}>
-          <Band isMobile={isMobile} />
-        </Physics>
-        <Environment blur={0.75}>
-          <Lightformer
-            intensity={2}
-            color="white"
-            position={[0, -1, 5]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[100, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={3}
-            color="white"
-            position={[-1, -1, 1]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[100, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={3}
-            color="white"
-            position={[1, 1, 1]}
-            rotation={[0, 0, Math.PI / 3]}
-            scale={[100, 0.1, 1]}
-          />
-          <Lightformer
-            intensity={10}
-            color="white"
-            position={[-10, 0, 14]}
-            rotation={[0, Math.PI / 2, Math.PI / 3]}
-            scale={[100, 10, 1]}
-          />
-        </Environment>
+        {/* Keep asynchronous model/physics loading inside the canvas. Bubbling
+            Suspense to the DOM can replay Canvas cleanup on the same renderer. */}
+        <Suspense fallback={null}>
+          {/* Moving bodies request frames. Following demand also stops the
+              stepper itself when idle, rather than retaining a separate RAF. */}
+          <Physics
+            gravity={gravity}
+            timeStep={isMobile ? 1 / 30 : 1 / 60}
+            updateLoop="follow"
+            updatePriority={-1}
+            paused={idle || !visible}
+          >
+            <Band isMobile={isMobile} visible={visible} idle={idle} setIdle={setIdle} />
+          </Physics>
+          <Environment blur={0.75}>
+            <Lightformer
+              intensity={2}
+              color="white"
+              position={[0, -1, 5]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[100, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={3}
+              color="white"
+              position={[-1, -1, 1]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[100, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={3}
+              color="white"
+              position={[1, 1, 1]}
+              rotation={[0, 0, Math.PI / 3]}
+              scale={[100, 0.1, 1]}
+            />
+            <Lightformer
+              intensity={10}
+              color="white"
+              position={[-10, 0, 14]}
+              rotation={[0, Math.PI / 2, Math.PI / 3]}
+              scale={[100, 10, 1]}
+            />
+          </Environment>
+        </Suspense>
       </Canvas>
     </div>
   );
 }
 
-function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
+function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, visible, idle, setIdle }) {
   const band = useRef(),
     fixed = useRef(),
     j1 = useRef(),
     j2 = useRef(),
     j3 = useRef(),
     card = useRef();
-  const vec = new THREE.Vector3(),
-    ang = new THREE.Vector3(),
-    rot = new THREE.Vector3(),
-    dir = new THREE.Vector3();
+  const bodies = useMemo(() => [j1, j2, j3, card], []);
+  const scratch = useMemo(() => ({
+    vec: new THREE.Vector3(),
+    ang: new THREE.Vector3(),
+    rot: new THREE.Quaternion(),
+    dir: new THREE.Vector3(),
+    target: new THREE.Vector3(),
+  }), []);
+  const { vec, ang, rot, dir, target } = scratch;
+  const continuous = useRef(false);
+  const motionDelta = useRef(0);
+  const dragOffset = useRef(null);
+  const capture = useRef(null);
+  const samples = useMemo(
+    () => Array.from({ length: (isMobile ? 16 : 32) + 1 }, () => new THREE.Vector3()),
+    [isMobile]
+  );
   const segmentProps = {
     type: 'dynamic',
     canSleep: true,
@@ -226,8 +279,15 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
   const { nodes, materials } = useGLTF(CARD_GLB);
   const bandTexture = useTexture(LANYARD_PNG);
 
-  const frontTexture = useMemo(() => makeFrontTexture(), []);
-  const backTexture = useMemo(() => makeBackTexture(), []);
+  const gl = useThree((state) => state.gl);
+  const anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+  const frontTexture = useMemo(() => makeFrontTexture(anisotropy), [anisotropy]);
+  const backTexture = useMemo(() => makeBackTexture(anisotropy), [anisotropy]);
+
+  useEffect(() => () => {
+    frontTexture.dispose();
+    backTexture.dispose();
+  }, [frontTexture, backTexture]);
 
   const cardDims = useMemo(() => {
     const geom = nodes?.card?.geometry;
@@ -252,6 +312,8 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
   const [dragged, drag] = useState(false);
   const [hovered, hover] = useState(false);
   const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const get = useThree((state) => state.get);
 
   useRopeJoint(fixed, j1, [[0, 0, 0], [0, 0, 0], 1]);
   useRopeJoint(j1, j2, [[0, 0, 0], [0, 0, 0], 1]);
@@ -273,39 +335,120 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
     canvas.style.pointerEvents = hovered || dragged ? 'auto' : 'none';
   }, [canvas, hovered, dragged]);
 
+  const wake = useCallback(() => {
+    bodies.forEach(ref => ref.current?.wakeUp());
+    continuous.current = false;
+    // Reset the clock before the follow stepper consumes an idle interval.
+    get().clock.getDelta();
+    setIdle(false);
+    invalidate();
+  }, [bodies, get, invalidate, setIdle]);
+
+  const finishDrag = useCallback((event) => {
+    if (!dragOffset.current) return;
+    if (event?.pointerId !== undefined && event.pointerId !== capture.current?.pointerId) return;
+    dragOffset.current = null;
+    const captured = capture.current;
+    capture.current = null;
+    if (captured?.target.hasPointerCapture?.(captured.pointerId)) {
+      captured.target.releasePointerCapture(captured.pointerId);
+    }
+    drag(false);
+    wake();
+  }, [wake]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden) finishDrag();
+    };
+    // Pointer capture may belong to a page element: events are read from body.
+    document.addEventListener('pointercancel', finishDrag, true);
+    document.addEventListener('lostpointercapture', finishDrag, true);
+    window.addEventListener('blur', finishDrag);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('pointercancel', finishDrag, true);
+      document.removeEventListener('lostpointercapture', finishDrag, true);
+      window.removeEventListener('blur', finishDrag);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      const captured = capture.current;
+      capture.current = null;
+      dragOffset.current = null;
+      if (captured?.target.hasPointerCapture?.(captured.pointerId)) {
+        captured.target.releasePointerCapture(captured.pointerId);
+      }
+      canvas.style.pointerEvents = 'none';
+      delete canvas.dataset.lanyardState;
+    };
+  }, [canvas, finishDrag]);
+
+  useLayoutEffect(() => {
+    continuous.current = false;
+    if (visible) {
+      // Runs before the first physics frame after asynchronous mounting too.
+      // Loading/idle time belongs to the page, not this new physics world.
+      get().clock.getDelta();
+      invalidate();
+    }
+    else canvas.dataset.lanyardState = 'hidden';
+  }, [canvas, get, invalidate, visible, idle]);
+
+  // Physical writes precede Rapier's follow step (-1). Never wake a sleeping
+  // body merely to correct its orientation.
   useFrame((state, delta) => {
-    if (dragged) {
+    if (document.hidden || !fixed.current || bodies.some(ref => !ref.current)) {
+      continuous.current = false;
+      return;
+    }
+    const moving = !!dragOffset.current || !areBodiesSleeping(bodies.map(ref => ref.current));
+    motionDelta.current = getMotionDelta(delta, continuous.current);
+    continuous.current = moving;
+    if (dragOffset.current) {
       vec.set(state.pointer.x, state.pointer.y, 0.5).unproject(state.camera);
       dir.copy(vec).sub(state.camera.position).normalize();
       vec.add(dir.multiplyScalar(state.camera.position.length()));
-      [card, j1, j2, j3, fixed].forEach((ref) => ref.current?.wakeUp());
-      card.current?.setNextKinematicTranslation({
-        x: vec.x - dragged.x,
-        y: vec.y - dragged.y,
-        z: vec.z - dragged.z,
+      card.current.setNextKinematicTranslation({
+        x: vec.x - dragOffset.current.x,
+        y: vec.y - dragOffset.current.y,
+        z: vec.z - dragOffset.current.z,
       });
     }
-    if (fixed.current) {
-      [j1, j2].forEach((ref) => {
-        if (!ref.current.lerped)
-          ref.current.lerped = new THREE.Vector3().copy(ref.current.translation());
-        const clampedDistance = Math.max(
-          0.1,
-          Math.min(1, ref.current.lerped.distanceTo(ref.current.translation()))
-        );
-        ref.current.lerped.lerp(
-          ref.current.translation(),
-          delta * (minSpeed + clampedDistance * (maxSpeed - minSpeed))
-        );
-      });
-      curve.points[0].copy(j3.current.translation());
-      curve.points[1].copy(j2.current.lerped);
-      curve.points[2].copy(j1.current.lerped);
-      curve.points[3].copy(fixed.current.translation());
-      band.current.geometry.setPoints(curve.getPoints(isMobile ? 16 : 32));
+    if (!dragOffset.current && !card.current.isSleeping()) {
       ang.copy(card.current.angvel());
       rot.copy(card.current.rotation());
-      card.current.setAngvel({ x: ang.x, y: ang.y - rot.y * 0.25, z: ang.z });
+      card.current.setAngvel({ x: ang.x, y: ang.y - rot.y * 0.25, z: ang.z }, false);
+    }
+  }, -2);
+
+  useFrame(() => {
+    if (document.hidden || !band.current || !fixed.current || bodies.some(ref => !ref.current)) return;
+    const sleeping = !dragOffset.current && areBodiesSleeping(bodies.map(ref => ref.current));
+    let smoothing = false;
+    for (const ref of [j1, j2]) {
+      target.copy(ref.current.translation());
+      if (!ref.current.lerped) ref.current.lerped = target.clone();
+      const distance = ref.current.lerped.distanceTo(target);
+      if (distance <= BAND_SETTLE_DISTANCE) {
+        ref.current.lerped.copy(target);
+      } else {
+        ref.current.lerped.lerp(
+          target,
+          getBandLerpAlpha(distance, motionDelta.current, minSpeed, maxSpeed)
+        );
+        smoothing = true;
+      }
+    }
+    curve.points[0].copy(j3.current.translation());
+    curve.points[1].copy(j2.current.lerped);
+    curve.points[2].copy(j1.current.lerped);
+    curve.points[3].copy(fixed.current.translation());
+    updateBandGeometry(band.current.geometry, curve, samples);
+    canvas.dataset.lanyardState = sleeping && !smoothing ? 'idle' : 'active';
+    if (sleeping && !idle) setIdle(true);
+    // Only self-invalidate while bodies move or the visual lerp has a tail.
+    if (!sleeping || smoothing) {
+      if (sleeping) continuous.current = true;
+      invalidate();
     }
   });
 
@@ -342,17 +485,17 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
             position={[0, -1.2, -0.05]}
             onPointerOver={() => hover(true)}
             onPointerOut={() => hover(false)}
-            onPointerUp={(e) => (
-              e.target.releasePointerCapture(e.pointerId), drag(false)
-            )}
-            onPointerDown={(e) => (
-              e.target.setPointerCapture(e.pointerId),
-              drag(
-                new THREE.Vector3()
-                  .copy(e.point)
-                  .sub(vec.copy(card.current.translation()))
-              )
-            )}
+            onPointerUp={finishDrag}
+            onPointerDown={(event) => {
+              if (document.hidden || dragOffset.current) return;
+              dragOffset.current = new THREE.Vector3()
+                .copy(event.point)
+                .sub(vec.copy(card.current.translation()));
+              capture.current = { target: event.target, pointerId: event.pointerId };
+              event.target.setPointerCapture(event.pointerId);
+              drag(true);
+              wake();
+            }}
           >
             <mesh geometry={nodes.card.geometry}>
               <meshPhysicalMaterial
@@ -372,7 +515,7 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false }) {
               position={[cardDims.cx, cardDims.cy, backZ]}
               rotation={[0, Math.PI, 0]}
             >
-                          <planeGeometry args={[planeW, planeH]} />
+              <planeGeometry args={[planeW, planeH]} />
               <meshBasicMaterial map={backTexture} toneMapped={false} />
             </mesh>
             <mesh geometry={nodes.clip.geometry} material={materials.metal} material-roughness={0.3} />

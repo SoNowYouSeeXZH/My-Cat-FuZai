@@ -105,6 +105,8 @@ textarea {
 .xhs-section-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   width: fit-content;
   min-height: 28px;
   border: 1px solid rgba(232, 101, 90, 0.24);
@@ -140,6 +142,8 @@ textarea {
 .xhs-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   min-height: 26px;
   border: 1px solid rgba(255, 255, 255, 0.76);
   border-radius: 999px;
@@ -157,6 +161,10 @@ textarea {
 
 .xhs-button {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   overflow: hidden;
   isolation: isolate;
   background: linear-gradient(135deg, #e8655a, #fb7185);
@@ -422,17 +430,23 @@ textarea {
 .fuzai-face {
   position: relative;
   z-index: 1;
-  width: 78px;
-  height: 68px;
+  width: 92px;
+  height: 92px;
   flex: 0 0 auto;
-  border: 3px solid #2c3e50;
-  border-radius: 48% 48% 44% 44%;
-  background: #fffaf0;
-  box-shadow: inset -10px -8px 0 rgba(248, 213, 196, 0.5);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   padding: 0;
   cursor: pointer;
   transition: rotate 460ms var(--ease-spring), scale 160ms ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+.fuzai-face-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .fuzai-face:focus-visible {
@@ -450,122 +464,35 @@ textarea {
   scale: 0.92;
 }
 
-.fuzai-ear,
-.fuzai-eye,
-.fuzai-nose,
-.fuzai-mouth,
-.fuzai-whisker {
-  position: absolute;
-  display: block;
-}
-
 .fuzai-ear {
-  top: -19px;
-  width: 28px;
-  height: 30px;
-  border: 3px solid #2c3e50;
-  border-bottom: 0;
-  background: #fffaf0;
-}
-
-.fuzai-ear::after {
-  position: absolute;
-  inset: 8px 7px 0;
-  border-radius: 999px 999px 0 0;
-  background: #f8d5c4;
-  content: "";
+  transform-box: fill-box;
+  transform-origin: center bottom;
 }
 
 .fuzai-ear-left {
-  left: 9px;
-  transform: rotate(-18deg);
-  border-radius: 20px 5px 0 0;
   animation: fuzai-ear-left 5.6s ease-in-out infinite;
 }
 
 .fuzai-ear-right {
-  right: 9px;
-  transform: rotate(18deg);
-  border-radius: 5px 20px 0 0;
   animation: fuzai-ear-right 6.8s ease-in-out 1.2s infinite;
 }
 
-/* --look-x / --look-y are set on .fuzai-face by CartoonFuzai when a mouse is available. */
 .fuzai-eye {
-  top: 25px;
-  width: 8px;
-  height: 12px;
-  border-radius: 999px;
-  background: #2c3e50;
-  translate: var(--look-x, 0px) var(--look-y, 0px);
-  transition: translate 160ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
   animation: fuzai-blink 4.8s ease-in-out infinite;
 }
 
+/* Move the pupils inside the eyes, rather than moving the whole eye. */
+.fuzai-pupil {
+  translate: var(--look-x, 0px) var(--look-y, 0px);
+  transition: translate 160ms ease-out;
+}
+
 @media (hover: none) {
-  .fuzai-eye {
-    animation:
-      fuzai-blink 4.8s ease-in-out infinite,
-      fuzai-look 7s ease-in-out infinite;
+  .fuzai-pupil {
+    animation: fuzai-look 7s ease-in-out infinite;
   }
-}
-
-.fuzai-eye-left {
-  left: 23px;
-}
-
-.fuzai-eye-right {
-  right: 23px;
-}
-
-.fuzai-nose {
-  left: 50%;
-  top: 38px;
-  width: 9px;
-  height: 7px;
-  border-radius: 999px 999px 6px 6px;
-  background: #e8655a;
-  transform: translateX(-50%);
-}
-
-.fuzai-mouth {
-  left: 50%;
-  top: 48px;
-  width: 18px;
-  height: 8px;
-  border-bottom: 3px solid #2c3e50;
-  border-radius: 0 0 999px 999px;
-  transform: translateX(-50%);
-}
-
-.fuzai-whisker {
-  top: 42px;
-  width: 18px;
-  height: 2px;
-  border-radius: 999px;
-  background: #2c3e50;
-}
-
-.fuzai-whisker-left-one {
-  left: -4px;
-  transform: rotate(10deg);
-}
-
-.fuzai-whisker-left-two {
-  left: -3px;
-  top: 50px;
-  transform: rotate(-10deg);
-}
-
-.fuzai-whisker-right-one {
-  right: -4px;
-  transform: rotate(-10deg);
-}
-
-.fuzai-whisker-right-two {
-  right: -3px;
-  top: 50px;
-  transform: rotate(10deg);
 }
 
 .paw-trail {
@@ -1368,17 +1295,17 @@ textarea {
 }
 
 @keyframes fuzai-ear-left {
-  0%, 84%, 100% { transform: rotate(-18deg); }
-  87% { transform: rotate(-30deg); }
-  90% { transform: rotate(-14deg); }
-  93% { transform: rotate(-22deg); }
+  0%, 84%, 100% { rotate: 0deg; }
+  87% { rotate: -8deg; }
+  90% { rotate: 3deg; }
+  93% { rotate: -3deg; }
 }
 
 @keyframes fuzai-ear-right {
-  0%, 84%, 100% { transform: rotate(18deg); }
-  87% { transform: rotate(30deg); }
-  90% { transform: rotate(14deg); }
-  93% { transform: rotate(22deg); }
+  0%, 84%, 100% { rotate: 0deg; }
+  87% { rotate: 8deg; }
+  90% { rotate: -3deg; }
+  93% { rotate: 3deg; }
 }
 
 @keyframes fuzai-heart-float {
@@ -1419,6 +1346,124 @@ textarea {
 @keyframes paw-bob {
   from { translate: 0 0; }
   to { translate: 0 -3px; }
+}
+
+/* ===== 标题区装饰 (复刻 AI+ 社区 hero) ===== */
+
+.hero-deco-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* 只负责动画与层叠，不碰 display / position —— 否则会盖掉组件上的 Tailwind 工具类 */
+.hero-deco {
+  pointer-events: auto;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+/* 通用上下浮动，不同的 duration / delay 由内联样式覆盖 */
+@keyframes hero-deco-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+.hero-deco-bob {
+  animation: hero-deco-bob 3s ease-in-out infinite;
+}
+
+/* 形状本体 */
+.hero-deco-pill {
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(44, 62, 80, 0.1);
+}
+
+.hero-deco-pill-mint {
+  background: linear-gradient(270deg, #5fcfae 0%, #9ce8c6 100%);
+}
+
+.hero-deco-pill-violet {
+  background: linear-gradient(270deg, #8e86f2 0%, #a9a2ff 100%);
+}
+
+.hero-deco-pill-pink {
+  background: linear-gradient(270deg, #f58fd0 0%, #ffb3e1 100%);
+}
+
+.hero-deco-circle-amber {
+  border-radius: 999px;
+  background: #f7c948;
+  box-shadow: 0 10px 24px rgba(247, 201, 72, 0.28);
+}
+
+.hero-deco-circle-sky {
+  border-radius: 999px;
+  background: linear-gradient(160deg, #7cc0e8 0%, #a8d8ea 100%);
+  box-shadow: 0 10px 24px rgba(168, 216, 234, 0.34);
+}
+
+/* 小眼睛：两个白点，第二个可以靠 inline-flex 的 gap 控制间距 */
+.hero-deco-eyes {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.hero-deco-eye {
+  display: block;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(44, 62, 80, 0.04);
+}
+
+/* 星芒 / 闪光 */
+.hero-deco-star {
+  animation: hero-deco-twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes hero-deco-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.22) rotate(14deg); opacity: 1; }
+}
+
+/* 虚线路径：像 AI+ 那条点状曲线 */
+.hero-deco-path {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.hero-deco-path path {
+  fill: none;
+  stroke: rgba(44, 62, 80, 0.42);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 9;
+  animation: hero-deco-march 9s linear infinite;
+}
+
+@keyframes hero-deco-march {
+  to { stroke-dashoffset: -200; }
+}
+
+/* 悬停：暂停浮动并轻轻放大，和 AI+ 一样「点一下会动」 */
+@media (hover: hover) {
+  .hero-deco:hover {
+    animation-play-state: paused;
+    transform: scale(1.09);
+    transition: transform 280ms var(--ease-out-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-deco,
+  .hero-deco-star,
+  .hero-deco-path path {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

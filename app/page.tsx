@@ -3,6 +3,7 @@ import Link from "next/link";
 import BounceCards from "./components/bits/BounceCards";
 import LanyardFixed from "./components/bits/LanyardFixed";
 import { CountUp } from "./components/motion/CountUp";
+import { HeroDecorations } from "./components/motion/HeroDecorations";
 import { CartoonFuzai } from "./components/pet/CartoonFuzai";
 import { UploadPetPhotoForm } from "./components/pet/UploadPetPhotoForm";
 import { knowledgeNotes } from "./lib/knowledge-notes";
@@ -75,7 +76,8 @@ export default async function Home() {
       {latestPhoto ? <LanyardFixed /> : null}
       <section className="xhs-hero border-b border-[#F8D5C4] px-5 pb-12 pt-28 md:px-8">
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-end">
-          <div>
+          <div className="relative">
+            <HeroDecorations />
             <p className="xhs-section-label">福仔日常相册</p>
             <h1 className="mt-4 max-w-3xl text-5xl font-black leading-[1.02] text-slate-950 md:text-7xl">
               把<span className="xhs-highlight">福仔</span>每天的小瞬间收好
@@ -113,7 +115,7 @@ export default async function Home() {
           </div>
 
           <div className="grid gap-4">
-            <CartoonFuzai />
+            <CartoonFuzai photoCount={photos.length} dayCount={totalDays} />
             {latestPhoto ? (
               <div className="xhs-feature-card motion-lift grid overflow-hidden rounded-lg border bg-white md:grid-cols-[0.95fr_1fr]">
                 <div className="xhs-polaroid-frame motion-zoom relative min-h-72 overflow-hidden bg-emerald-50">
@@ -195,7 +197,7 @@ export default async function Home() {
             </div>
           ) : null}
 
-          <section id="notes" className="mb-16 border-y border-[#B7DCEB] py-10">
+          <section id="notes" className="mb-6 border-y border-[#B7DCEB] py-8">
             <div data-reveal="up" className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <div>
                 <p className="xhs-section-label">最近学到的</p>
@@ -231,7 +233,7 @@ export default async function Home() {
             </div>
           </section>
 
-          <div data-reveal="up" className="mb-8 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+          <div data-reveal="up" className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
             <div>
               <p className="xhs-section-label">时间线</p>
               <h2 className="mt-3 text-3xl font-black text-slate-950">按上传时间整理</h2>
