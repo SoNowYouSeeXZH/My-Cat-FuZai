@@ -2,7 +2,7 @@ import Link from "next/link";
 import { knowledgeCategories, knowledgeNotes } from "../lib/knowledge-notes";
 
 export const metadata = {
-  title: "知识日记 | 福仔日记",
+  title: "知识日记 | 猫咪日记",
   description: "整理后端学习记录、AI Agent 笔记和实践中的新发现。",
 };
 
@@ -11,9 +11,9 @@ export default function NotesPage() {
     <main className="xhs-shell min-h-screen px-5 pb-20 pt-28 md:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="notes-hero mb-12 rounded-lg border border-[#B7DCEB] px-6 py-10 md:px-12 md:py-14">
-          <p className="xhs-section-label">福仔知识日记</p>
+          <p className="xhs-section-label">猫咪知识日记</p>
           <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight text-slate-950 md:text-6xl">
-            一边记录福仔，<span className="xhs-highlight">一边弄懂世界</span>
+            一边记录猫咪，<span className="xhs-highlight">一边弄懂世界</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-slate-600 md:text-lg">
             这里放后端学习记录、AI Agent 笔记和实践中的新发现，共 {knowledgeNotes.length} 篇。

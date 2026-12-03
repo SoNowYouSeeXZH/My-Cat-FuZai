@@ -39,7 +39,7 @@ export async function uploadPetPhoto(
   }
 
   const title = readTextField(formData, "title");
-  const petName = readTextField(formData, "petName") || "福仔";
+  const petName = readTextField(formData, "petName") || "猫咪";
   const note = readTextField(formData, "note");
   const file = formData.get("photo");
 
@@ -119,7 +119,7 @@ export async function editPetPhoto(
   }
 
   if (!title) {
-    return { status: "error", message: "标题不能为空，给福仔这一刻留个名字吧。" };
+    return { status: "error", message: "标题不能为空，给猫咪这一刻留个名字吧。" };
   }
 
   try {

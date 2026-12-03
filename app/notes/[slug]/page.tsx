@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: NotePageProps) {
   const note = getKnowledgeNote(slug);
 
   return {
-    title: note ? `${note.title} | 福仔知识日记` : "知识日记 | 福仔知识日记",
+    title: note ? `${note.title} | 猫咪知识日记` : "知识日记 | 猫咪知识日记",
     description: note?.excerpt,
   };
 }

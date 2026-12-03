@@ -4,10 +4,36 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+## Current Mode: Browser-local Diary (2026-12-03)
+
+The user uses the website privately. Photo CRUD now runs entirely in the browser
+using IndexedDB (`fuzai-photo-diary`, `photos` store), storing image Blobs and metadata.
+This section supersedes the historical Supabase runtime/deployment notes below.
+
+- `app/page.tsx` composes server-rendered knowledge notes and the client `LocalDiaryHome`.
+- `LocalDiaryProvider` manages loaded/error state, object URLs and cross-tab refresh.
+- All active photo mutations go through `app/lib/local-photo-store.ts`, not Server Actions.
+- Shared local types/dates/validation live in `photo-diary.ts`; image handling in `diary-images.ts`.
+- Details use `/photos/view/?id=…`, inside a Suspense boundary, so unknown local IDs work on static hosting.
+- Export complete JSON backups including images, split large albums into <=150MB / 2000-record parts.
+- Validate the entire import before an atomic merge; skip existing IDs, never implicitly clear or overwrite data.
+- Do not delete, migrate or request existing cloud data without a separate user request.
+- `app/actions.ts` and `pet-photos.ts` remain as unused legacy cloud implementation; never import them into clients.
+- First use is a genuinely empty album. Storage failures are not an empty album and must not report success.
+- Local data belongs to the browser and origin; prominently explain backups before clearing data/changing URLs.
+- `pnpm build` always exports `out/`; Netlify publishes `out/` without server functions. `pnpm start` previews static files.
+- Verify with `pnpm test:diary`, `pnpm test:lanyard`, lint, build and actual browser IndexedDB tests.
+- The promoted mini program's current name is **我家猫的日记簿** (project name `cat-keeper`).
+- Homepage priority/order: hero → photo timeline → add photo → mini program → backup tools → knowledge notes last.
+- The site is now branded **猫咪日记** for general use. Default new pet name is **猫咪**; don't rename saved user pets or diary text.
+- Preserve legacy `fuzai-photo-diary` DB/backup identifiers and `fuzai-diary-changes` channel for compatibility; these are not UI labels.
+
 ## Commands
 
 - **Dev server:** `pnpm dev`
 - **Build:** `pnpm build`
+- **Static preview:** `pnpm start`
+- **Diary tests:** `pnpm test:diary`
 - **Lint:** `pnpm lint` (ESLint with next/core-web-vitals + next/typescript configs)
 - **Lint fix:** `pnpm lint:fix`
 

@@ -84,10 +84,10 @@ export function CartoonFuzai({ photoCount = 0, dayCount = 0 }: CartoonFuzaiProps
   }
 
   return (
-    <div className="fuzai-card" aria-label="福仔卡通头像">
+    <div className="fuzai-card" aria-label="猫咪卡通头像">
       <span className="xhs-sparkle xhs-sparkle-one" aria-hidden="true" />
       <span className="xhs-sparkle xhs-sparkle-two" aria-hidden="true" />
-      <button ref={faceRef} type="button" className="fuzai-face" aria-label="摸摸福仔" onClick={handlePet}>
+      <button ref={faceRef} type="button" className="fuzai-face" aria-label="摸摸猫咪" onClick={handlePet}>
         <svg className="fuzai-face-svg" viewBox="0 0 112 104" aria-hidden="true">
           <circle cx="56" cy="55" r="46" fill="#edf5f5" />
           <g className="fuzai-ear fuzai-ear-left">
@@ -158,8 +158,8 @@ export function CartoonFuzai({ photoCount = 0, dayCount = 0 }: CartoonFuzaiProps
           <p className="xhs-pill w-fit bg-[#F8D5C4] text-xs font-black text-rose-700">今日主角</p>
           <span className="text-[11px] font-black tracking-wider text-emerald-800/55">No.001</span>
         </div>
-        <p className="mt-1.5 text-2xl font-black text-slate-950">福仔</p>
-        <p className="mt-1 text-xs font-semibold text-slate-500">首席睡觉官 · 今天也在监督你写代码</p>
+        <p className="mt-1.5 text-2xl font-black text-slate-950">猫咪</p>
+        <p className="mt-1 text-xs font-semibold text-slate-500">首席治愈官 · 今天也想被好好记录</p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="xhs-pill bg-white/85 text-[11px] font-bold text-slate-600">照片 {photoCount} 张</span>
           <span className="xhs-pill bg-white/85 text-[11px] font-bold text-slate-600">记录 {dayCount} 天</span>

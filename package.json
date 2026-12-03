@@ -10,7 +10,8 @@
     "dev": "next dev",
     "build": "next build",
     "build:github": "GITHUB_PAGES=true next build",
-    "start": "next start",
+    "start": "node scripts/serve-static.mjs",
+    "test:diary": "node --import ./app/lib/diary-test-setup.mjs --test app/lib/photo-diary.test.mjs",
     "test:lanyard": "node --import ./app/components/bits/lanyard-test-setup.mjs --test app/components/bits/lanyard-motion.test.mjs app/components/bits/lanyard-boundaries.test.mjs",
     "lint": "eslint",
     "lint:fix": "eslint --fix"

@@ -25,8 +25,9 @@ import './Lanyard.css';
 
 extend({ MeshLineGeometry, MeshLineMaterial });
 
-const CARD_GLB = '/card.glb';
-const LANYARD_PNG = '/lanyard.png';
+const BASE_PATH = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? '';
+const CARD_GLB = `${BASE_PATH}/card.glb`;
+const LANYARD_PNG = `${BASE_PATH}/lanyard.png`;
 
 const CN_FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 const CARD_TEXTURE_WIDTH = 512;
@@ -71,7 +72,7 @@ function makeFrontTexture(anisotropy) {
 
   ctx.fillStyle = '#7a7a7a';
   ctx.font = `22px ${CN_FONT}`;
-  ctx.fillText('Fuzai ID Card', 256, 138);
+  ctx.fillText('猫咪的可爱通行证', 256, 138);
 
   ctx.strokeStyle = '#f0c4b5';
   ctx.lineWidth = 2;
@@ -81,11 +82,11 @@ function makeFrontTexture(anisotropy) {
   ctx.stroke();
 
   const items = [
-    ['姓　名', '福仔'],
-    ['年　龄', '2 岁'],
-    ['性　别', '男'],
-    ['民　族', '蓝猫'],
-    ['学　历', '文盲'],
+    ['姓　名', '猫咪'],
+    ['职　务', '首席治愈官'],
+    ['技　能', '吃饭睡觉'],
+    ['爱　好', '晒太阳'],
+    ['心　情', '每天晴'],
   ];
   items.forEach(([k, v], i) => {
     const y = 240 + i * 78;
@@ -103,7 +104,7 @@ function makeFrontTexture(anisotropy) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#e8655a';
   ctx.font = `bold 24px ${CN_FONT}`;
-  ctx.fillText('🐾 福仔官方认证 🐾', 256, 660);
+  ctx.fillText('🐾 猫咪可爱认证 🐾', 256, 660);
 
   return makeCardTexture(canvas, anisotropy);
 }
@@ -124,12 +125,12 @@ function makeBackTexture(anisotropy) {
   ctx.fillStyle = '#fbe7c6';
   ctx.font = `bold 82px ${CN_FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText('小徐家', 256, 300);
-  ctx.fillText('螺丝厂', 256, 400);
+  ctx.fillText('猫咪的', 256, 300);
+  ctx.fillText('小日子', 256, 400);
 
   ctx.fillStyle = '#d1a987';
   ctx.font = `22px "Courier New", monospace`;
-  ctx.fillText("Xu's Screw Factory", 256, 450);
+  ctx.fillText('Cat Diary Club', 256, 450);
 
   ctx.strokeStyle = '#d1a987';
   ctx.lineWidth = 1;
@@ -141,7 +142,7 @@ function makeBackTexture(anisotropy) {
   ctx.fillStyle = '#f8d5c4';
   ctx.font = `24px ${CN_FONT}`;
   ctx.fillText('员工编号：001', 256, 550);
-  ctx.fillText('工　　龄：730 天', 256, 592);
+  ctx.fillText('营业状态：每天可爱', 256, 592);
   ctx.fillText('岗　　位：首席搞笑官', 256, 634);
 
   return makeCardTexture(canvas, anisotropy);
@@ -152,12 +153,14 @@ export default function Lanyard({
   gravity = [0, -40, 0],
   fov = 20,
   transparent = true,
+  suspended = false,
 }) {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
   const [visible, setVisible] = useState(() => !document.hidden);
   const [idle, setIdle] = useState(false);
+  const active = visible && !suspended;
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -173,7 +176,7 @@ export default function Lanyard({
   return (
     <div className="lanyard-wrapper">
       <Canvas
-        frameloop={visible ? 'demand' : 'never'}
+        frameloop={active ? 'demand' : 'never'}
         camera={{ position: position, fov: fov }}
         // Supersample non-Retina screens, with a 2× ceiling for GPU fill cost.
         dpr={[1.5, isMobile ? 1.5 : 2]}
@@ -205,9 +208,9 @@ export default function Lanyard({
             timeStep={isMobile ? 1 / 30 : 1 / 60}
             updateLoop="follow"
             updatePriority={-1}
-            paused={idle || !visible}
+            paused={idle || !active}
           >
-            <Band isMobile={isMobile} visible={visible} idle={idle} setIdle={setIdle} />
+            <Band isMobile={isMobile} visible={active} idle={idle} setIdle={setIdle} />
           </Physics>
           <Environment blur={0.75}>
             <Lightformer
@@ -314,6 +317,7 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, visible, idle, se
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
+  const setEvents = useThree((state) => state.setEvents);
 
   useRopeJoint(fixed, j1, [[0, 0, 0], [0, 0, 0], 1]);
   useRopeJoint(j1, j2, [[0, 0, 0], [0, 0, 0], 1]);
@@ -324,16 +328,16 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, visible, idle, se
   ]);
 
   useEffect(() => {
-    if (hovered) {
+    if (visible && hovered) {
       document.body.style.cursor = dragged ? 'grabbing' : 'grab';
       return () => void (document.body.style.cursor = 'auto');
     }
-  }, [hovered, dragged]);
+  }, [visible, hovered, dragged]);
 
   // Only the card catches the mouse; elsewhere clicks fall through to the page.
   useEffect(() => {
-    canvas.style.pointerEvents = hovered || dragged ? 'auto' : 'none';
-  }, [canvas, hovered, dragged]);
+    canvas.style.pointerEvents = visible && (hovered || dragged) ? 'auto' : 'none';
+  }, [canvas, visible, hovered, dragged]);
 
   const wake = useCallback(() => {
     bodies.forEach(ref => ref.current?.wakeUp());
@@ -382,7 +386,13 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, visible, idle, se
     };
   }, [canvas, finishDrag]);
 
+  useEffect(() => {
+    if (!visible) finishDrag();
+  }, [finishDrag, visible]);
+
   useLayoutEffect(() => {
+    // Invisible cards must not raycast against pointer events from document.body.
+    setEvents({ enabled: visible });
     continuous.current = false;
     if (visible) {
       // Runs before the first physics frame after asynchronous mounting too.
@@ -391,7 +401,7 @@ function Band({ maxSpeed = 50, minSpeed = 0, isMobile = false, visible, idle, se
       invalidate();
     }
     else canvas.dataset.lanyardState = 'hidden';
-  }, [canvas, get, invalidate, visible, idle]);
+  }, [canvas, get, invalidate, setEvents, visible, idle]);
 
   // Physical writes precede Rapier's follow step (-1). Never wake a sleeping
   // body merely to correct its orientation.

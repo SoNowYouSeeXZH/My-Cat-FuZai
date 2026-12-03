@@ -6,12 +6,13 @@ const isUserOrOrgPage = repositoryName.endsWith(".github.io");
 const basePath = isGitHubPages && !isUserOrOrgPage ? `/${repositoryName}` : undefined;
 
 const nextConfig: NextConfig = {
-  ...(isGitHubPages ? { output: "export" as const } : {}),
-  trailingSlash: isGitHubPages,
+  output: "export",
+  trailingSlash: true,
   basePath,
   assetPrefix: basePath,
+  env: { NEXT_PUBLIC_SITE_BASE_PATH: basePath ?? "" },
   images: {
-    unoptimized: isGitHubPages,
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
